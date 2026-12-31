@@ -37,7 +37,7 @@ const otherText=f=>{const o=tongue(f)==='en'?'es':'en',need=o==='es'?['S']:['U',
  if(f.en===f.es||S.lands.length&&o!==S.lang&&!need.some(l=>S.lands.includes(l)))return'';
  return t.also[o]+f[o]};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
-let busy=false,rows=[],syms=[0,1],film=null,phase='set',seen=false,deadline=0,began=0,tick=0,won=false,took='',late=false,sound=null,lock=null;
+let busy=false,rows=[],syms=[0,1],film=null,phase='set',seen=false,deadline=0,began=0,tick=0,won=false,took='',late=false,lock=null;
 for(const[i,c]of[['b1',INK.PINK],['b2',INK.BLUE]])$('stage').insertAdjacentHTML('afterbegin',`<svg id="${i}" viewBox="-90 -80 180 160" aria-hidden="true"><g filter="url(#rough)">${INK.blot(c)}</g></svg>`);
 // The reel symbols: clapperboard, camera, popcorn, star, ticket, 3D glasses. Shape first, then details.
 const ICON=[['M6 28H58V58H6ZM5 16 54 5 57 15 8 27Z','M17 14 25 23M31 10 39 19M44 8 51 16'],['M6 26H42V56H6ZM42 36 58 28V54L42 46ZM15 6A9 9 0 1 1 15 24 9 9 0 1 1 15 6ZM35 8A8 8 0 1 1 35 24 8 8 0 1 1 35 8Z','M14 35H26'],['M12 26H52L46 60H18ZM12 26Q4 18 14 14 16 4 26 8 34 2 40 8 52 6 51 15 60 20 52 26Z','M25 26 27 60M39 26 37 60'],['M32 5 40 23 60 25 45 39 49 59 32 49 15 59 19 39 4 25 24 23Z',''],['M4 16H60V27Q52 32 60 37V48H4V37Q12 32 4 27Z','M42 16V48M16 27H32M16 37H28'],['M4 18H60V46H39L34 36H30L25 46H4Z','M11 25H24V37H11ZM40 25H53V37H40Z']].map(([a,b])=>`<div><svg viewBox="-4 -4 74 74"><path d="${a}" fill="#ff4f7b" transform="translate(3 3)"/><path d="${a}${b}" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`);
@@ -81,26 +81,34 @@ function spin(){
  const done=()=>{if(!stop)return;clearTimeout(stop);stop=0;rest();an.forEach(x=>x.cancel());setTimeout(()=>{busy=false;hold(false);show('look')},calm.matches?0:900)};
  stop=setTimeout(done,4400);an[2].onfinish=done}
 
-// The alarm is an <audio> element, not Web Audio: an iPhone lets it sound later once a tap has played it,
-// and it is not silenced by the ring switch. Web Audio is only the reserve.
-function wav(sec,f){const R=22050,n=sec*R|0,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+// Every sound is in one <audio> track: a ding (0 s), the countdown (from COUNT) and the bell (from BELL).
+// Not Web Audio, which the ring switch of an iPhone silences. The ding is played by the tap on Start,
+// and after that an iPhone lets the same track sound again without a tap.
+const COUNT=1.5,BELL=COUNT+10,END=BELL+2.75;
+const tone=(f,x,decay)=>{const s=n=>Math.sin(2*Math.PI*f*n*x);return(s(1)+.6*s(2.76)+.4*s(5.4))*Math.exp(-x*decay)};
+// The ticks: one a second at first, eight a second at the end, and higher and higher.
+const TICKS=[];for(let t=0;t<9.95;t+=Math.max(.125,1-.095*t))TICKS.push(t);
+function track(){const R=22050,n=END*R|0,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
- for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f(i/R)))*32000,true);
+ let k=0;
+ for(let i=0;i<n;i++){const t=i/R;let y=0;
+  if(t<COUNT)y=t<.7?tone(988,t,6)*.7:0;
+  else if(t<BELL){const c=t-COUNT;while(k+1<TICKS.length&&TICKS[k+1]<=c)k++;y=tone(620+TICKS[k]*62,c-TICKS[k],30)*.9}
+  else{const b=(t-BELL)%1;if(b<.75){const m=b*16|0;y=tone(m%2?1245:988,b*16%1/16,14)*.85}} // an old telephone
+  v.setInt16(44+i*2,Math.max(-1,Math.min(1,y))*32000,true)}
  return URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
-// An old telephone: two bells struck in turn, in three bursts.
-const bell=t=>{const b=t%1;if(b>.75)return 0;const k=b*16|0,x=b*16%1/16,f=k%2?1245:988,s=n=>Math.sin(2*Math.PI*f*n*x);return(s(1)+.6*s(2.76)+.4*s(5.4))*Math.exp(-x*14)*.85};
-const HUSH=wav(.1,()=>0),RING=wav(2.75,bell),alarm=new Audio();alarm.preload='auto';
-function unlock(){try{alarm.src=HUSH;alarm.play().then(()=>{if(!late&&phase==='act')alarm.src=RING}).catch(()=>{})}catch(e){}
- try{sound=sound||new(window.AudioContext||webkitAudioContext)();sound.resume()}catch(e){}}
-function reserve(){try{for(let d=0;d<2.5;d+=.25){const o=sound.createOscillator(),g=sound.createGain();o.type='square';o.frequency.value=d%.5?988:1245;g.gain.value=.4;o.connect(g).connect(sound.destination);o.start(sound.currentTime+d);o.stop(sound.currentTime+d+.2)}}catch(e){}}
-function ring(){try{navigator.vibrate?.([300,100,300,100,300])}catch(e){}
- if(alarm.src!==RING)alarm.src=RING;alarm.currentTime=0;alarm.play().catch(reserve)}
+const alarm=new Audio(track());alarm.preload='auto';let ding=0;
+function play(at){clearTimeout(ding);try{alarm.currentTime=at;alarm.play().catch(()=>{})}catch(e){}}
+function hush(){clearTimeout(ding);alarm.pause()}
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}play(0);ding=setTimeout(hush,1000)}
+// Called on every tick of the clock: starts the countdown on time, and starts it again if the phone stopped it.
+function sounds(){const left=(deadline-Date.now())/1000;if(left<=10&&left>-2&&(alarm.paused||alarm.currentTime<COUNT))play(BELL-left)}
 async function awake(){try{const l=await navigator.wakeLock?.request('screen');if(phase==='act')lock=l;else l?.release()}catch(e){}}
 function face(){$('actH').textContent=late?t.up:t.act;$('clock').textContent=clock(deadline-Date.now());$('clock').classList.toggle('hot',deadline-Date.now()<=10000)}
 function begin(){
  began=Date.now();late=false;deadline=began+S.mins*60000;face();show('act');unlock();awake();
- clearInterval(tick);tick=setInterval(()=>{if(!late&&Date.now()>=deadline){late=true;ring()}face()},200)}
-function finish(ok){clearInterval(tick);alarm.pause();lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
+ clearInterval(tick);tick=setInterval(()=>{if(!late&&Date.now()>=deadline){late=true;try{navigator.vibrate?.([300,100,300,100,300])}catch(e){}}sounds();face()},200)}
+function finish(ok){clearInterval(tick);hush();lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
  $('verdict').textContent=ok?t.won(took):t.lost;$('film').textContent=name(film);$('other').textContent=otherText(film);$('other').hidden=!otherText(film);show('end')}
 
 // The title shows only while the button is held down. A keyboard or screen reader press switches it.
