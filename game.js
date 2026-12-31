@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),KEY='movieroulette-1';
 const T={
 en:{desc:'Film charades. Say who is playing, pull the lever, and mime a film that everyone should know.',lang:'Language',lever:'Pull the lever',
  ages:'How old is everyone? Tick all that apply',lands:'Where did you all grow up?',time:'How long to guess?',
- age:{k:'6–11',t:'12–17',a:'18–34',m:'35–54',s:'55+'},land:{S:'Spain',U:'UK',X:'Somewhere else'},mins:{1:'1 min',2:'2 min',3:'3 min',0:'No clock'},
+ age:{k:'6–11',t:'12–17',a:'18–34',m:'35–54',s:'55+'},land:{S:'Spain',U:'UK',X:'Somewhere else'},mins:{.5:'30 sec',1:'1 min',1.5:'1½ min',2:'2 min'},
  count:(n,p)=>`<b>${n}</b> films ${p?'you should all know':'in the machine'}.`,spin:'Spin',spinning:'Spinning…',secret:'Top secret',
  pass:'Pass the phone to the actor',away:'Everyone else, look away.',hold:'Hold here to see the film',forgot:'I forgot it',swap:'I don’t know it. Give me another',start:'Start miming',
  act:'Not a word!',up:'Time’s up!',got:'They got it!',give:'We give up',won:s=>s?`Guessed in ${s}!`:'Guessed!',lost:'Nobody got it. It was…',also:{es:'In Spanish: ',en:'In English: '},words:n=>n===1?'1 word':n+' words',
@@ -11,14 +11,14 @@ en:{desc:'Film charades. Say who is playing, pull the lever, and mime a film tha
  list:[['Fingers up','How many words the title has. Then, which word you are miming.'],['Fingers on your forearm','How many syllables that word has.'],['A big circle in the air','You are miming the whole title at once.'],['Tug your ear','It sounds like the thing you mime next.'],['Finger and thumb close together','A tiny word: “the”, “of”, “and”.'],['Finger on your nose, pointing at someone','They got it.'],['Not allowed','Talking, mouthing words, or pointing at things in the room.']]},
 es:{desc:'Películas con mímica. Di quién juega, tira de la palanca y representa una película que todos deberíais conocer.',lang:'Idioma',lever:'Tirar de la palanca',
  ages:'¿Qué edades tenéis? Marcad todas',lands:'¿Dónde os criasteis?',time:'¿Cuánto tiempo para adivinar?',
- age:{k:'6–11',t:'12–17',a:'18–34',m:'35–54',s:'55+'},land:{S:'España',U:'Reino Unido',X:'Otro país'},mins:{1:'1 min',2:'2 min',3:'3 min',0:'Sin reloj'},
+ age:{k:'6–11',t:'12–17',a:'18–34',m:'35–54',s:'55+'},land:{S:'España',U:'Reino Unido',X:'Otro país'},mins:{.5:'30 s',1:'1 min',1.5:'1½ min',2:'2 min'},
  count:(n,p)=>`<b>${n}</b> películas ${p?'que deberíais conocer todos':'en la máquina'}.`,spin:'Girar',spinning:'Girando…',secret:'Alto secreto',
  pass:'Pasa el móvil a quien actúa',away:'Los demás, mirad a otro lado.',hold:'Mantén pulsado aquí para ver la película',forgot:'Se me ha olvidado',swap:'No la conozco. Dame otra',start:'Empezar la mímica',
  act:'¡Ni una palabra!',up:'¡Se acabó el tiempo!',got:'¡La han adivinado!',give:'Nos rendimos',won:s=>s?`¡Adivinada en ${s}!`:'¡Adivinada!',lost:'No la ha sacado nadie. Era…',also:{es:'En español: ',en:'En inglés: '},words:n=>n===1?'1 palabra':n+' palabras',
  next:'Otra película',change:'Cambiar quién juega',signs:'Gestos que conviene acordar antes de empezar',
  list:[['Dedos en alto','Cuántas palabras tiene el título. Después, qué palabra vas a representar.'],['Dedos sobre el antebrazo','Cuántas sílabas tiene esa palabra.'],['Un círculo grande en el aire','Vas a representar el título entero de una vez.'],['Tirarse de la oreja','Suena parecido a lo que representes ahora.'],['Índice y pulgar casi juntos','Una palabra pequeña: «el», «de», «y».'],['Dedo en la nariz y señalar a alguien','Esa persona ha acertado.'],['Prohibido','Hablar, mover los labios o señalar objetos de la habitación.']]}};
 const all=FILMS.trim().split('\n').map(l=>{const[en,es,year,where,ages]=l.split('|');return{en,es:es||en,year,where,ages}});
-const AGES=[...'ktams'],LANDS=[...'SUX'],MINS=['1','2','3','0'];
+const AGES=[...'ktams'],LANDS=[...'SUX'],MINS=['0.5','1','1.5','2'];
 let S={ages:['a','m','s'],lands:['S','U'],mins:'2',lang:'en',used:[]};
 try{const o=JSON.parse(localStorage[KEY]);const sub=(v,all)=>Array.isArray(v)&&v.filter(x=>all.includes(x));S.ages=sub(o.ages,AGES)||S.ages;S.lands=sub(o.lands,LANDS)||S.lands;if(MINS.includes(o.mins))S.mins=o.mins;if(T[o.lang])S.lang=o.lang;if(Array.isArray(o.used))S.used=o.used}catch(e){}
 const ask=new URLSearchParams(location.search).get('lang');if(ask==='en'||ask==='es')S.lang=ask;
@@ -58,7 +58,7 @@ function words(){
  $('lang').ariaLabel=t.lang;for(const b of $('lang').children)b.ariaPressed=String(b.lang===S.lang);$('lever').ariaLabel=t.lever;
  for(const e of document.querySelectorAll('[data-t1]'))e.textContent=t[e.dataset.t1];
  const box=(id,type,keys,on,txt)=>$(id).innerHTML=keys.map(k=>`<label><input type="${type}" name="${id}" value="${k}"${on(k)?' checked':''}><span>${txt[k]}</span></label>`).join('');
- box('age','checkbox',AGES,k=>S.ages.includes(k),t.age);box('land','checkbox',LANDS,k=>S.lands.includes(k),t.land);box('mins','radio',MINS,k=>S.mins===k,t.mins);
+ box('age','checkbox',AGES,k=>S.ages.includes(k),t.age);box('land','checkbox',LANDS,k=>S.lands.includes(k),t.land);for(const id of['mins','mins2'])box(id,'radio',MINS,k=>S.mins===k,t.mins);
  $('spin').textContent=t.spin;$('signs').innerHTML=t.list.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');cover();tally();rest()}
 function tally(){$('count').innerHTML=t.count(pool().length,S.ages.length||S.lands.length)}
 
@@ -83,11 +83,11 @@ function spin(){
 
 function beep(){try{navigator.vibrate?.([200,100,200]);if(!sound)return;for(const d of[0,.25,.5]){const o=sound.createOscillator(),g=sound.createGain();o.type='square';o.frequency.value=d===.5?330:440;g.gain.value=.12;o.connect(g).connect(sound.destination);o.start(sound.currentTime+d);o.stop(sound.currentTime+d+.18)}}catch(e){}}
 async function awake(){try{const l=await navigator.wakeLock?.request('screen');if(phase==='act')lock=l;else l?.release()}catch(e){}}
-function face(){$('actH').textContent=late?t.up:t.act;$('clock').textContent=deadline?clock(deadline-Date.now()):'';$('clock').classList.toggle('hot',!!deadline&&deadline-Date.now()<=10000)}
+function face(){$('actH').textContent=late?t.up:t.act;$('clock').textContent=clock(deadline-Date.now());$('clock').classList.toggle('hot',deadline-Date.now()<=10000)}
 function begin(){
  try{sound=sound||new(window.AudioContext||webkitAudioContext)();sound.resume()}catch(e){}
- began=Date.now();late=false;deadline=+S.mins?began+S.mins*60000:0;face();show('act');awake();
- clearInterval(tick);tick=setInterval(()=>{if(deadline&&!late&&Date.now()>=deadline){late=true;beep()}face()},200)}
+ began=Date.now();late=false;deadline=began+S.mins*60000;face();show('act');awake();
+ clearInterval(tick);tick=setInterval(()=>{if(!late&&Date.now()>=deadline){late=true;beep()}face()},200)}
 function finish(ok){clearInterval(tick);lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
  $('verdict').textContent=ok?t.won(took):t.lost;$('film').textContent=name(film);$('other').textContent=otherText(film);$('other').hidden=!otherText(film);show('end')}
 
@@ -99,7 +99,9 @@ for(const i of['peek1','peek2']){const b=$(i);
  b.addEventListener('click',e=>{if(e.detail===0)b.classList.contains('on')?cover():uncover(b)});
  b.addEventListener('blur',cover)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cover();else if(phase==='act')awake()});
-$('set').addEventListener('change',e=>{const n=e.target.name,on=[...document.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);if(n==='age')S.ages=on;else if(n==='land')S.lands=on;else S.mins=on[0];save();if(n!=='mins'){tally();load()}});
+$('set').addEventListener('change',e=>{const n=e.target.name,on=[...document.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);if(n==='age')S.ages=on;else if(n==='land')S.lands=on;else return;save();tally();load()});
+// The time is offered twice: when setting up, and again just before the clock starts.
+document.addEventListener('change',e=>{if(!e.target.name.startsWith('mins'))return;S.mins=e.target.value;save();for(const x of document.querySelectorAll('[name^=mins]'))x.checked=x.value===S.mins});
 $('set').addEventListener('submit',e=>{e.preventDefault();spin()});
 $('lever').addEventListener('click',spin);$('next').addEventListener('click',()=>{load();spin()});
 $('swap').addEventListener('click',()=>{cover();choose();$('peek1').animate([{transform:'rotate(-2deg)'},{transform:'rotate(2deg)'},{transform:'none'}],{duration:calm.matches?1:260})});
