@@ -42,7 +42,7 @@ for(const[i,c]of[['b1',INK.PINK],['b2',INK.BLUE]])$('stage').insertAdjacentHTML(
 // The reel symbols: clapperboard, camera, popcorn, star, ticket, 3D glasses. Shape first, then details.
 const ICON=[['M6 28H58V58H6ZM5 16 54 5 57 15 8 27Z','M17 14 25 23M31 10 39 19M44 8 51 16'],['M6 26H42V56H6ZM42 36 58 28V54L42 46ZM15 6A9 9 0 1 1 15 24 9 9 0 1 1 15 6ZM35 8A8 8 0 1 1 35 24 8 8 0 1 1 35 8Z','M14 35H26'],['M12 26H52L46 60H18ZM12 26Q4 18 14 14 16 4 26 8 34 2 40 8 52 6 51 15 60 20 52 26Z','M25 26 27 60M39 26 37 60'],['M32 5 40 23 60 25 45 39 49 59 32 49 15 59 19 39 4 25 24 23Z',''],['M4 16H60V27Q52 32 60 37V48H4V37Q12 32 4 27Z','M42 16V48M16 27H32M16 37H28'],['M4 18H60V46H39L34 36H30L25 46H4Z','M11 25H24V37H11ZM40 25H53V37H40Z']].map(([a,b])=>`<div><svg viewBox="-4 -4 74 74"><path d="${a}" fill="#ff4f7b" transform="translate(3 3)"/><path d="${a}${b}" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`);
 // A row is a film, or null for the secret one.
-const cell=f=>f?`<div><b>${esc(name(f))}</b></div>`:`<div class="secret"><b>${t.secret}</b></div>`;
+const cell=f=>f?`<div><b${name(f).length>32?' class="long"':''}>${esc(name(f))}</b></div>`:`<div class="secret"><b>${t.secret}</b></div>`;
 function rest(){for(const[i,k]of[[0,0],[2,1]])$('r'+i).innerHTML=[5,0,1].map(d=>ICON[(syms[k]+d)%6]).join('');$('r1').innerHTML=rows.map(cell).join('');for(const i of[0,1,2])$('r'+i).style.transform='translateY(calc(var(--h)*-1))'}
 function load(){rows=mix(pool()).slice(0,3);rest()}
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return(s/60|0)+':'+String(s%60).padStart(2,'0')};
