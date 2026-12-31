@@ -50,7 +50,7 @@ const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return(s/60|0)+':'+Strin
 function cover(){for(const i of['peek1','peek2']){$(i).classList.remove('on');$(i).innerHTML=t.hold}}
 function uncover(b){if(!film)return;const o=otherText(film),n=name(film).split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w)).length;b.classList.add('on');b.innerHTML=`<b>${esc(name(film))}</b>${o?`<i>${esc(o)}</i>`:''}<small>${film.year}, ${t.words(n)}</small>`;if(!seen){seen=true;$('start').disabled=false}}
 
-function show(p){phase=p;for(const i of['set','look','act','end'])$(i).hidden=i!==p;document.body.classList.toggle('play',p!=='set');cover();$('peek2').hidden=true;
+function show(p){phase=p;for(const i of['set','look','act','end'])$(i).hidden=i!==p;document.body.classList.toggle('play',p!=='set');if(p==='look')setTimeout(ready,50);cover();$('peek2').hidden=true;
  if(p!=='set'){scrollTo(0,0);$(p).querySelector('h2').focus({preventScroll:true})}}
 
 function words(){
@@ -81,32 +81,40 @@ function spin(){
  const done=()=>{if(!stop)return;clearTimeout(stop);stop=0;rest();an.forEach(x=>x.cancel());setTimeout(()=>{busy=false;hold(false);show('look')},calm.matches?0:900)};
  stop=setTimeout(done,4400);an[2].onfinish=done}
 
-// Every sound is in one <audio> track: a ding (0 s), the countdown (from COUNT) and the bell (from BELL).
-// Not Web Audio, which the ring switch of an iPhone silences. The ding is played by the tap on Start,
-// and after that an iPhone lets the same track sound again without a tap.
-const COUNT=1.5,BELL=COUNT+10,END=BELL+2.75;
-const tone=(f,x,decay)=>{const s=n=>Math.sin(2*Math.PI*f*n*x);return(s(1)+.6*s(2.76)+.4*s(5.4))*Math.exp(-x*decay)};
-// The ticks: one a second at first, eight a second at the end, and higher and higher.
+// The whole round is one <audio> track: clock music, a faster and faster countdown for the last 10 seconds, then the bell.
+// Not Web Audio, which the ring switch of an iPhone silences. The tap on Start plays it, as an iPhone requires.
+// The music is our own: a tick-tock and plucked notes over four chords, two seconds each, that fill out as time goes by.
+const RATE=16000,BELL=2.75,CHORDS=[[50,57,62,65],[46,58,62,65],[43,58,62,67],[45,57,61,64]];
 const TICKS=[];for(let t=0;t<9.95;t+=Math.max(.125,1-.095*t))TICKS.push(t);
-function track(){const R=22050,n=END*R|0,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
- w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
- let k=0;
- for(let i=0;i<n;i++){const t=i/R;let y=0;
-  if(t<COUNT)y=t<.7?tone(988,t,6)*.7:0;
-  else if(t<BELL){const c=t-COUNT;while(k+1<TICKS.length&&TICKS[k+1]<=c)k++;y=tone(620+TICKS[k]*62,c-TICKS[k],30)*.9}
-  else{const b=(t-BELL)%1;if(b<.75){const m=b*16|0;y=tone(m%2?1245:988,b*16%1/16,14)*.85}} // an old telephone
-  v.setInt16(44+i*2,Math.max(-1,Math.min(1,y))*32000,true)}
+function track(secs){const n=(secs+BELL)*RATE|0,mix=new Float32Array(n),hz=m=>440*2**((m-69)/12);
+ // One struck or plucked note: its overtones as [multiple, strength], dying away.
+ const note=(at,f,vol,decay,over,len=6/decay)=>{const a=at*RATE|0,e=Math.min(n,a+len*RATE|0);for(const[m,g]of over){const w=2*Math.PI*f*m/RATE;for(let i=a;i<e;i++){const x=(i-a)/RATE;mix[i]+=Math.sin(w*(i-a))*Math.exp(-x*decay)*Math.min(1,x*400)*g*vol}}};
+ const PLUCK=[[1,1],[2,.5],[3,.25]],METAL=[[1,1],[2.76,.6],[5.4,.4]],WOOD=[[1,1],[2.4,.5]],last=secs-10;
+ for(let t=0,bar=0;t<secs;t+=2,bar++){const c=CHORDS[bar%4],p=t/secs,end=t>=last,up=end?(t-last)/2:0;
+  if(!end)for(let b=0;b<4;b++)note(t+b*.5,b%2?780:1040,.3,60,WOOD);
+  note(t,hz(c[0]+12+up),.3,3,PLUCK);note(t+1.25,hz(c[0]+12+up),.22,4,PLUCK);
+  // The plucked pattern: every other note at first, all of them later, climbing at the end.
+  for(let q=0;q<8;q++)if(p>=.25||end||q%2===0)note(t+q*.25,hz(c[[1,2,3,2,1,3,2,3][q]]+12+up),.13+.1*p,9,PLUCK);
+  if(p>=.5&&!end)for(const[q,k]of bar%2?[[0,3],[3,2],[4,1]]:[[2,1],[3,2],[6,3]])note(t+q*.25,hz(c[k]+24),.16,5,METAL)}
+ TICKS.forEach((t,i)=>note(last+t,620+t*62,.5,30,METAL,Math.min(.2,10-t)));
+ // An old telephone: two bells struck in turn, in three bursts.
+ for(let b=0;b<3;b++)for(let k=0;k<12;k++)note(secs+b+k/16,k%2?1245:988,.5,14,METAL,1/16);
+ const v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,RATE,true);v.setUint32(28,RATE*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.tanh(mix[i]*1.15)*32000,true);
  return URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
-const alarm=new Audio(track());alarm.preload='auto';let ding=0;
-function play(at){clearTimeout(ding);try{alarm.currentTime=at;alarm.play().catch(()=>{})}catch(e){}}
-function hush(){clearTimeout(ding);alarm.pause()}
-function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}play(0);ding=setTimeout(hush,1000)}
-// Called on every tick of the clock: starts the countdown on time, and starts it again if the phone stopped it.
-function sounds(){const left=(deadline-Date.now())/1000;if(left<=10&&left>-2&&(alarm.paused||alarm.currentTime<COUNT))play(BELL-left)}
+const alarm=new Audio(),TRACKS={};alarm.preload='auto';let tried=0;
+// Made before the tap, so that the music starts with the clock.
+function ready(){const u=TRACKS[S.mins]=TRACKS[S.mins]||track(S.mins*60);if(alarm.src!==u)alarm.src=u}
+function hush(){alarm.pause()}
+function play(at){tried=Date.now();try{alarm.currentTime=at;alarm.play().catch(()=>{})}catch(e){}}
+function music(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ready();play(0)}
+// Called on every tick of the clock: puts the music back in step if the phone stopped it or let it fall behind.
+function sounds(){const at=(Date.now()-began)/1000;if(at<S.mins*60+2&&Date.now()-tried>2000&&(alarm.paused||Math.abs(alarm.currentTime-at)>.4))play(at)}
 async function awake(){try{const l=await navigator.wakeLock?.request('screen');if(phase==='act')lock=l;else l?.release()}catch(e){}}
 function face(){$('actH').textContent=late?t.up:t.act;$('clock').textContent=clock(deadline-Date.now());$('clock').classList.toggle('hot',deadline-Date.now()<=10000)}
 function begin(){
- began=Date.now();late=false;deadline=began+S.mins*60000;face();show('act');unlock();awake();
+ began=Date.now();late=false;deadline=began+S.mins*60000;face();show('act');music();awake();
  clearInterval(tick);tick=setInterval(()=>{if(!late&&Date.now()>=deadline){late=true;try{navigator.vibrate?.([300,100,300,100,300])}catch(e){}}sounds();face()},200)}
 function finish(ok){clearInterval(tick);hush();lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
  $('verdict').textContent=ok?t.won(took):t.lost;$('film').textContent=name(film);$('other').textContent=otherText(film);$('other').hidden=!otherText(film);show('end')}
@@ -121,7 +129,7 @@ for(const i of['peek1','peek2']){const b=$(i);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cover();else if(phase==='act')awake()});
 $('set').addEventListener('change',e=>{const n=e.target.name,on=[...document.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);if(n==='age')S.ages=on;else if(n==='land')S.lands=on;else return;save();tally();load()});
 // The time is offered twice: when setting up, and again just before the clock starts.
-document.addEventListener('change',e=>{if(!e.target.name.startsWith('mins'))return;S.mins=e.target.value;save();for(const x of document.querySelectorAll('[name^=mins]'))x.checked=x.value===S.mins});
+document.addEventListener('change',e=>{if(!e.target.name.startsWith('mins'))return;S.mins=e.target.value;save();if(phase==='look')setTimeout(ready,50);for(const x of document.querySelectorAll('[name^=mins]'))x.checked=x.value===S.mins});
 $('set').addEventListener('submit',e=>{e.preventDefault();spin()});
 $('lever').addEventListener('click',spin);$('next').addEventListener('click',()=>{load();spin()});
 $('swap').addEventListener('click',()=>{cover();choose();$('peek1').animate([{transform:'rotate(-2deg)'},{transform:'rotate(2deg)'},{transform:'none'}],{duration:calm.matches?1:260})});
