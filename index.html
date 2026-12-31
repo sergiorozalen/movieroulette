@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MovieRoulette</title>
+<meta name="description" content="Film charades. Say who is playing, pull the lever, and mime a film that everyone should know.">
+<meta property="og:title" content="MovieRoulette">
+<meta property="og:description" content="Film charades. Pull the lever, say nothing.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3f5f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 78 78'%3E%3Crect x='-6' y='-6' width='78' height='78' rx='14' fill='%23f3f5f1'/%3E%3Cpath d='M12 26H52L46 60H18ZM12 26Q4 18 14 14 16 4 26 8 34 2 40 8 52 6 51 15 60 20 52 26Z' fill='%23ff4f7b' transform='translate(4 4)'/%3E%3Cpath d='M12 26H52L46 60H18ZM12 26Q4 18 14 14 16 4 26 8 34 2 40 8 52 6 51 15 60 20 52 26ZM25 26 27 60M39 26 37 60' fill='none' stroke='%231f49d8' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="ink.css">
+<style>
+body{font-size:17px;line-height:1.45}
+main{min-height:calc(100vh - 48px);min-height:calc(100dvh - 48px);display:flex;flex-direction:column;overflow-x:clip}
+#stage{--h:78px;position:relative;padding:16px 54px 12px 18px;flex:none}
+#stage>svg{position:absolute;overflow:visible;pointer-events:none}
+#b1{width:230px;left:-60px;top:-60px}#b2{width:150px;right:-30px;bottom:-40px}
+#box{position:relative;background:var(--pink) radial-gradient(circle,var(--blue) 0 2px,#0000 2.4px) 0 0/8px 8px;border-radius:26px 26px 6px 6px;padding:12px 12px 16px;box-shadow:6px 6px 0 var(--blue)}
+#box::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(var(--pink) 52%,#ff4f7b00)}
+#box>*{position:relative}
+#box h1{color:#fff;text-align:center;font-size:clamp(25px,7.6vw,46px);padding:2px 0 11px;text-shadow:3px 3px 0 var(--blue)}
+#box h1::after{content:none}
+#win{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:5px;height:calc(var(--h)*2.5);background:var(--ink);padding:5px;border-radius:6px;overflow:hidden}
+.reel{background:var(--paper);border-radius:3px;overflow:hidden;position:relative}
+.strip{position:absolute;left:0;right:0;top:calc(var(--h)*.75 - 5px);will-change:transform}
+.strip>*{height:var(--h);display:grid;place-items:center;padding:0 7px;text-align:center;font-size:17px;line-height:1.14;overflow:hidden}
+.strip b{overflow-wrap:break-word;font:400 1em/1.14 var(--slab);color:var(--ink)}
+.strip svg{width:44px;height:44px}
+#win::before{content:"";position:absolute;inset:5px;z-index:1;background:linear-gradient(#1a1f4d99,#1a1f4d00 32%,#1a1f4d00 68%,#1a1f4d99);pointer-events:none}
+#win::after{content:"";position:absolute;z-index:2;left:0;right:0;top:calc(var(--h)*.75);height:var(--h);border-block:5px solid var(--pink);pointer-events:none}
+#box #lever{position:absolute;right:-46px;top:36%;width:44px;height:150px;min-height:0;padding:0;border:0;background:none}
+#lever svg{display:block;width:44px;height:150px;overflow:visible}
+#arm{transition:transform .28s ease-in;transform-origin:14px 104px;transform-box:view-box}
+.down #arm{transform:scaleY(-.45)}
+#panel{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px 23px 22px 18px;max-width:620px;width:100%;position:relative}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0 0 5px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row label{flex:1 1 auto;position:relative}
+.row input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.row span{display:grid;place-items:center;min-height:44px;padding:4px 8px;border:2px solid var(--blue);border-radius:3px;font-weight:700;font-size:16px;line-height:1.15;text-align:center;background:var(--paper)}
+.row input:checked+span{background:var(--blue);color:#fff;box-shadow:3px 3px 0 var(--pink)}
+.row input:focus-visible+span{outline:4px solid var(--pink);outline-offset:3px}
+button,.go{display:grid;place-items:center;width:100%;min-height:54px;padding:8px 16px;text-decoration:none;text-align:center}
+#spin,.go{background:var(--blue);border:3px solid var(--blue);border-radius:3px;color:#fff;font:400 23px/1.1 var(--slab);min-height:64px;box-shadow:5px 5px 0 var(--pink)}
+#spin:active,.go:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--pink)}
+#set{display:grid;gap:14px}
+#set #spin{margin-top:2px}
+[hidden]{display:none!important}
+details{background:var(--blue-tint);padding:0 18px}
+summary{min-height:58px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;list-style:none;max-width:1100px;margin:auto}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:400 26px/1 var(--slab);color:var(--blue);width:18px}
+details[open] summary::before{content:"\2212"}
+dl{margin:0 auto;padding:0 0 26px;max-width:1100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px 28px}
+dt{font-weight:700}dd{margin:0}
+#juegos{padding:0 max(18px,calc(50% - 550px))}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 0;font-weight:700;position:relative;z-index:1}
+.lang{display:flex;gap:4px}.lang button{width:auto;min-height:44px;padding:6px 10px;font-size:16px;border:0;font-weight:500;background:none}.lang [aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:4px;text-underline-offset:5px}
+.strip .secret{background:var(--pink)}.strip .secret b{color:#fff;font-size:1.35em}
+#count{margin:0;font-weight:500}#count b{font:400 1.25em/1 var(--slab);color:var(--blue)}
+.go2{display:grid;gap:14px}.go2 p{margin:0}.go2 h2:focus{outline:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.main{background:var(--blue);color:#fff;font:400 23px/1.1 var(--slab);min-height:64px;box-shadow:5px 5px 0 var(--pink)}
+.main:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--pink)}
+.peek{position:relative;min-height:170px;padding:16px;border:3px dashed var(--blue);background:var(--blue-tint);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:19px}
+.peek.on{background:var(--paper);border-style:solid}
+.peek b{display:block;font:400 clamp(27px,8vw,42px)/1.1 var(--slab);color:var(--blue);overflow-wrap:anywhere;text-wrap:balance}
+.peek i,.also{display:block;font:400 27px/1.05 var(--hand);color:var(--ink)}
+.peek b+i,.peek i+small{margin-top:8px}.peek small{display:block;font:500 16px/1.3 var(--text)}
+#clock{font:400 clamp(96px,34vw,190px)/.95 var(--slab);color:var(--blue);text-align:center;font-variant-numeric:tabular-nums}
+#clock.hot{color:var(--pink)}
+#clock:empty{display:none}
+#end h2{font-size:clamp(34px,10vw,58px);overflow-wrap:anywhere}
+.play #stage,.play details,.play #juegos,.play .lang{display:none}
+.play main{display:flex}.play #panel{flex:1;margin:auto;justify-content:center;max-width:560px}
+@media(min-width:860px){
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;gap:5vw;padding:24px 5vw}
+#stage{--h:clamp(96px,17vh,140px);padding:0 60px 0 0}
+#b1{width:360px;left:-110px;top:-110px}#b2{width:240px}
+#box{padding:18px 20px 26px}
+#win{grid-template-columns:clamp(80px,9vw,130px) minmax(0,1fr) clamp(80px,9vw,130px);gap:8px}
+.strip>*{font-size:clamp(23px,2.4vw,34px)}
+.strip svg{width:68px;height:68px}
+#panel{padding:0}
+}
+@media(prefers-reduced-motion:reduce){#arm{transition:none}}
+</style></head><body>
+<div class="bar"><div>Irreflection Games</div><div class="lang" id="lang" role="group"><button type="button" lang="en">English</button><button type="button" lang="es">Español</button></div></div>
+<main>
+<div id="stage"><div id="box"><h1>MovieRoulette</h1>
+<div id="win" aria-hidden="true"><div class="reel"><div class="strip" id="r0"></div></div><div class="reel"><div class="strip" id="r1"></div></div><div class="reel"><div class="strip" id="r2"></div></div></div>
+<button id="lever" type="button"><svg viewBox="0 0 44 150"><rect x="0" y="84" width="20" height="44" rx="6" fill="#1a1f4d"/><g id="arm"><path d="M14 104V24" stroke="#1a1f4d" stroke-width="9" stroke-linecap="round"/><circle cx="17" cy="23" r="16" fill="#ff4f7b"/><circle cx="14" cy="20" r="16" fill="none" stroke="#1f49d8" stroke-width="4"/></g></svg></button>
+</div></div>
+<section id="panel">
+<form id="set">
+<fieldset><legend data-t1="ages"></legend><div class="row" id="age"></div></fieldset>
+<fieldset><legend data-t1="lands"></legend><div class="row" id="land"></div></fieldset>
+<fieldset><legend data-t1="time"></legend><div class="row" id="mins"></div></fieldset>
+<p id="count" aria-live="polite"></p>
+<button id="spin"></button>
+</form>
+<div class="go2" id="look" hidden>
+<h2 tabindex="-1" data-t1="pass"></h2><p data-t1="away"></p>
+<button type="button" class="peek" id="peek1"></button>
+<button type="button" class="main" id="start" data-t1="start" disabled></button>
+<button type="button" id="swap" data-t1="swap"></button>
+</div>
+<div class="go2" id="act" hidden>
+<h2 tabindex="-1" id="actH"></h2>
+<div id="clock" role="timer"></div>
+<button type="button" class="main" id="got" data-t1="got"></button>
+<div class="pair"><button type="button" id="again" data-t1="forgot"></button><button type="button" id="give" data-t1="give"></button></div>
+<button type="button" class="peek" id="peek2" hidden></button>
+</div>
+<div class="go2" id="end" hidden>
+<p class="also" id="verdict"></p><h2 tabindex="-1" id="film"></h2><p class="also" id="other"></p>
+<button type="button" class="main" id="next" data-t1="next"></button>
+<button type="button" id="change" data-t1="change"></button>
+</div>
+</section>
+</main>
+<details><summary data-t1="signs"></summary><dl id="signs"></dl></details>
+<div id="juegos"></div>
+<script async src="https://libros.irreflexiones.com/juegos.js" onerror="document.getElementById('juegos').style.display='none'"></script>
+<script src="films.js"></script>
+<script src="ink.js"></script>
+<script src="game.js"></script>
+</body></html>
