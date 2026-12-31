@@ -81,14 +81,26 @@ function spin(){
  const done=()=>{if(!stop)return;clearTimeout(stop);stop=0;rest();an.forEach(x=>x.cancel());setTimeout(()=>{busy=false;hold(false);show('look')},calm.matches?0:900)};
  stop=setTimeout(done,4400);an[2].onfinish=done}
 
-function beep(){try{navigator.vibrate?.([200,100,200]);if(!sound)return;for(const d of[0,.25,.5]){const o=sound.createOscillator(),g=sound.createGain();o.type='square';o.frequency.value=d===.5?330:440;g.gain.value=.12;o.connect(g).connect(sound.destination);o.start(sound.currentTime+d);o.stop(sound.currentTime+d+.18)}}catch(e){}}
+// The alarm is an <audio> element, not Web Audio: an iPhone lets it sound later once a tap has played it,
+// and it is not silenced by the ring switch. Web Audio is only the reserve.
+function wav(sec,f){const R=22050,n=sec*R|0,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f(i/R)))*32000,true);
+ return URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
+// An old telephone: two bells struck in turn, in three bursts.
+const bell=t=>{const b=t%1;if(b>.75)return 0;const k=b*16|0,x=b*16%1/16,f=k%2?1245:988,s=n=>Math.sin(2*Math.PI*f*n*x);return(s(1)+.6*s(2.76)+.4*s(5.4))*Math.exp(-x*14)*.85};
+const HUSH=wav(.1,()=>0),RING=wav(2.75,bell),alarm=new Audio();alarm.preload='auto';
+function unlock(){try{alarm.src=HUSH;alarm.play().then(()=>{if(!late&&phase==='act')alarm.src=RING}).catch(()=>{})}catch(e){}
+ try{sound=sound||new(window.AudioContext||webkitAudioContext)();sound.resume()}catch(e){}}
+function reserve(){try{for(let d=0;d<2.5;d+=.25){const o=sound.createOscillator(),g=sound.createGain();o.type='square';o.frequency.value=d%.5?988:1245;g.gain.value=.4;o.connect(g).connect(sound.destination);o.start(sound.currentTime+d);o.stop(sound.currentTime+d+.2)}}catch(e){}}
+function ring(){try{navigator.vibrate?.([300,100,300,100,300])}catch(e){}
+ if(alarm.src!==RING)alarm.src=RING;alarm.currentTime=0;alarm.play().catch(reserve)}
 async function awake(){try{const l=await navigator.wakeLock?.request('screen');if(phase==='act')lock=l;else l?.release()}catch(e){}}
 function face(){$('actH').textContent=late?t.up:t.act;$('clock').textContent=clock(deadline-Date.now());$('clock').classList.toggle('hot',deadline-Date.now()<=10000)}
 function begin(){
- try{sound=sound||new(window.AudioContext||webkitAudioContext)();sound.resume()}catch(e){}
- began=Date.now();late=false;deadline=began+S.mins*60000;face();show('act');awake();
- clearInterval(tick);tick=setInterval(()=>{if(!late&&Date.now()>=deadline){late=true;beep()}face()},200)}
-function finish(ok){clearInterval(tick);lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
+ began=Date.now();late=false;deadline=began+S.mins*60000;face();show('act');unlock();awake();
+ clearInterval(tick);tick=setInterval(()=>{if(!late&&Date.now()>=deadline){late=true;ring()}face()},200)}
+function finish(ok){clearInterval(tick);alarm.pause();lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
  $('verdict').textContent=ok?t.won(took):t.lost;$('film').textContent=name(film);$('other').textContent=otherText(film);$('other').hidden=!otherText(film);show('end')}
 
 // The title shows only while the button is held down. A keyboard or screen reader press switches it.
