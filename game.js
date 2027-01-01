@@ -54,7 +54,7 @@ function show(p){phase=p;for(const i of['set','look','act','end'])$(i).hidden=i!
  if(p!=='set'){scrollTo(0,0);$(p).querySelector('h2').focus({preventScroll:true})}}
 
 function words(){
- t=T[S.lang];document.documentElement.lang=S.lang;document.querySelector('meta[name=description]').content=t.desc;
+ t=T[S.lang];document.documentElement.lang=S.lang;document.querySelector('meta[name=description]').content=t.desc;$('brand').href='https://iramala.com/'+(S.lang==='es'?'?lang=es':'');
  $('lang').ariaLabel=t.lang;for(const b of $('lang').children)b.ariaPressed=String(b.lang===S.lang);$('lever').ariaLabel=t.lever;
  for(const e of document.querySelectorAll('[data-t1]'))e.textContent=t[e.dataset.t1];
  const box=(id,type,keys,on,txt)=>$(id).innerHTML=keys.map(k=>`<label><input type="${type}" name="${id}" value="${k}"${on(k)?' checked':''}><span>${txt[k]}</span></label>`).join('');
@@ -136,6 +136,8 @@ $('swap').addEventListener('click',()=>{cover();choose();$('peek1').animate([{tr
 $('start').addEventListener('click',begin);$('got').addEventListener('click',()=>finish(true));$('give').addEventListener('click',()=>finish(false));
 $('again').addEventListener('click',()=>{$('peek2').hidden=!$('peek2').hidden});
 $('change').addEventListener('click',()=>{load();show('set')});
+// Back to the home page. A round that is not saved asks first.
+$('brand').addEventListener('click',e=>{if((phase==='look'||phase==='act')&&!confirm(S.lang==='es'?'¿Salir de esta ronda? No se guardará.':'Leave this round? It won’t be saved.'))e.preventDefault()});
 for(const b of $('lang').children)b.addEventListener('click',()=>{S.lang=b.lang;save();words()});
 rows=mix(pool()).slice(0,3);words();
 }
