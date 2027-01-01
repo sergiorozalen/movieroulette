@@ -113,10 +113,10 @@ function music(){try{if(navigator.audioSession)navigator.audioSession.type='play
 function sounds(){const at=(Date.now()-began)/1000;if(at<S.mins*60+2&&Date.now()-tried>2000&&(alarm.paused||Math.abs(alarm.currentTime-at)>.4))play(at)}
 async function awake(){try{const l=await navigator.wakeLock?.request('screen');if(phase==='act')lock=l;else l?.release()}catch(e){}}
 function face(){$('actH').textContent=late?t.up:t.act;$('clock').textContent=clock(deadline-Date.now());$('clock').classList.toggle('hot',deadline-Date.now()<=10000)}
-function begin(){
+function begin(){window.IRAMALA?.count?.('start');
  began=Date.now();late=false;deadline=began+S.mins*60000;face();show('act');music();awake();
  clearInterval(tick);tick=setInterval(()=>{if(!late&&Date.now()>=deadline){late=true;try{navigator.vibrate?.([300,100,300,100,300])}catch(e){}}sounds();face()},200)}
-function finish(ok){clearInterval(tick);hush();lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
+function finish(ok){window.IRAMALA?.count?.('finish');clearInterval(tick);hush();lock?.release().catch(()=>{});lock=null;won=ok;took=late?'':clock(Date.now()-began);
  $('verdict').textContent=ok?t.won(took):t.lost;$('film').textContent=name(film);$('other').textContent=otherText(film);$('other').hidden=!otherText(film);show('end')}
 
 // The title shows only while the button is held down. A keyboard or screen reader press switches it.
